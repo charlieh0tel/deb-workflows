@@ -77,9 +77,9 @@ PRERELEASE_CASES = [
 ]
 
 
-def copies(root, step_id):
+def copies(root: pathlib.Path, step_id: str) -> dict[str, str]:
     """Every copy of a step's shell, keyed by where it came from."""
-    found = {}
+    found: dict[str, str] = {}
     for name in WORKFLOWS:
         workflow = yaml.safe_load((root / ".github/workflows" / name).read_text())
         for job_name, job in workflow["jobs"].items():
@@ -89,7 +89,7 @@ def copies(root, step_id):
     return found
 
 
-def check_identical(root, step_id, expected_count):
+def check_identical(root: pathlib.Path, step_id: str, expected_count: int) -> str:
     found = copies(root, step_id)
     if len(found) != expected_count:
         sys.exit(
@@ -103,10 +103,12 @@ def check_identical(root, step_id, expected_count):
     return script
 
 
-def run_step(script, env, files=None):
+def run_step(
+    script: str, env: dict[str, str], files: dict[str, str] | None = None
+) -> dict[str, str] | None:
     """Run a step's shell in a scratch directory; its outputs, or None if it failed."""
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = pathlib.Path(tmp)
+    with tempfile.TemporaryDirectory() as tmp_name:
+        tmp = pathlib.Path(tmp_name)
         for name, contents in (files or {}).items():
             (tmp / name).write_text(contents)
         out = tmp / "github_output"
@@ -120,10 +122,11 @@ def run_step(script, env, files=None):
         )
         if result.returncode != 0:
             return None
-        return dict(line.split("=", 1) for line in out.read_text().splitlines())
+        pairs = (line.split("=", 1) for line in out.read_text().splitlines())
+        return {key: value for key, value in pairs}
 
 
-def resolve(script, toml, toolchain):
+def resolve(script: str, toml: str | None, toolchain: str) -> str:
     files = {} if toml is None else {"rust-toolchain.toml": toml}
     values = run_step(script, {"TOOLCHAIN": toolchain}, files)
     if values is None:
@@ -131,12 +134,12 @@ def resolve(script, toml, toolchain):
     return values["toolchain"]
 
 
-def check_prerelease(script, tag):
+def check_prerelease(script: str, tag: str) -> str | None:
     values = run_step(script, {"TAG": tag})
     return None if values is None else values["prerelease"]
 
 
-def main():
+def main() -> None:
     root = pathlib.Path(__file__).resolve().parents[2]
     scripts = {step: check_identical(root, step, n) for step, n in INLINED.items()}
 
@@ -148,13 +151,13 @@ def main():
             print(f"FAIL {name}: TOOLCHAIN={toolchain!r} -> {got!r}, want {want!r}")
         else:
             print(f"ok   {name}: {got}")
-    for tag, want in PRERELEASE_CASES:
-        got = check_prerelease(scripts["prerelease-tag"], tag)
-        if got != want:
+    for tag, expected in PRERELEASE_CASES:
+        outcome = check_prerelease(scripts["prerelease-tag"], tag)
+        if outcome != expected:
             failures += 1
-            print(f"FAIL {tag}: prerelease -> {got!r}, want {want!r}")
+            print(f"FAIL {tag}: prerelease -> {outcome!r}, want {expected!r}")
         else:
-            print(f"ok   {tag}: {'refused' if got is None else got}")
+            print(f"ok   {tag}: {'refused' if outcome is None else outcome}")
     if failures:
         sys.exit(f"{failures} case(s) failed")
     print(
