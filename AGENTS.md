@@ -63,3 +63,10 @@
   protocol terms are fine -- `scpi`, `gps`, `gpsdo`, `ocxo`, `efc`,
   `tfom`, `ffom`, `prn`, `pps`, `ti`, `utc`, `tai`, `rs232`, `uart`,
   `rx`, `tx`, `led`, `idn`, `tcode`, `emangle`, `adelay`.
+
+
+## Shell
+
+- Use Google shell style.
+- Run shellcheck.  Ask before muting a warning; sometimes an exception
+  is warranted.
