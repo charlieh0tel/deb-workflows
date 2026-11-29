@@ -17,7 +17,6 @@ jobs:
       test-command: "pytest tests/python/"
       lint-command: "ruff check tests/python/"
       format-check-command: "ruff format --check tests/python/"
-      typecheck-command: "mypy --strict tests/python/"
 
   # (a) uv caller with a valid lock and its tools locked as project deps:
   # lock-check=auto asserts the lock, and ruff/pytest come from the project
@@ -41,7 +40,6 @@ jobs:
       test-command: "pytest ."
       lint-command: ""
       format-check-command: ""
-      typecheck-command: "mypy --strict ."
 
   # (c) uv caller with no lockfile: detection still fires on [tool.uv], sync
   # must stay bare (--locked and --frozen both require a lockfile to exist).
@@ -52,7 +50,6 @@ jobs:
       test-command: "pytest ."
       lint-command: ""
       format-check-command: ""
-      typecheck-command: ""
 
   # (b) uv caller with a deliberately stale lock: the sync must FAIL.
   #

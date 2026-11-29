@@ -137,15 +137,15 @@ the advisory in `audit-args` to accept one that has no fix yet.
 
 #### `python-ci.yml`
 
-Runs lint, format check, tests, a `mypy --strict` type check, and an optional dependency audit for Python projects. Each job is independent and can be disabled by passing an empty string for its command.
+Runs lint, format check, tests, and an optional dependency audit for Python projects. Each job is independent and can be disabled by passing an empty string for its command.
 
-**uv support:** uv is detected once (a `uv.lock`, `uv.toml`, or a `[tool.uv*]` section in `pyproject.toml` in `working-directory`) and the result is shared by all the jobs. When detected, `uv sync` installs the project's dependencies and `requirements-file` is ignored. Otherwise the pip path is used, unchanged. Override detection with `use-uv`.
+**uv support:** uv is detected once (a `uv.lock`, `uv.toml`, or a `[tool.uv*]` section in `pyproject.toml` in `working-directory`) and the result is shared by all three jobs. When detected, `uv sync` installs the project's dependencies and `requirements-file` is ignored. Otherwise the pip path is used, unchanged. Override detection with `use-uv`.
 
 Under uv, each command's tool is taken from the **project environment** when it's there (`uv run --no-sync -- ruff check .`), so CI uses the version your lockfile pins rather than whatever is current on PyPI. Declare your tools in a dependency group to get this:
 
 ```toml
 [dependency-groups]
-dev = ["mypy", "pytest", "ruff"]
+dev = ["pytest", "ruff"]
 ```
 
 If the tool isn't in the project's dependencies, it falls back to fetching it ad hoc (`uv run --with ruff -- ...`).
@@ -168,7 +168,6 @@ Each command must **start with the tool name** — `ruff check .`, not `MPLBACKE
 | `test-command` | string | `"pytest --showlocals -rA"` | Test command (empty to skip tests) |
 | `lint-command` | string | `"ruff check ."` | Lint command (empty to skip lint) |
 | `format-check-command` | string | `"ruff format --check ."` | Format check command (empty to skip) |
-| `typecheck-command` | string | `"mypy --strict ."` | Type check command (empty to skip); dependencies are installed first so imports keep their types |
 | `audit-command` | string | `"pip-audit"` | Dependency audit command (empty to skip) |
 
 The audit job installs the project's dependencies the same way `test` does and
@@ -283,7 +282,7 @@ This repo's own refs are not SHA-pinned and should not be: `test-released.yml` e
 | Rust release binaries (Linux + Windows) | `rust-build-exes.yml` |
 | Rust CI (fmt, clippy, test) | `rust-ci.yml` |
 | Debian `.deb` packages (dpkg) | `dpkg-build-deb.yml` |
-| Python CI (lint, format, type check, test) | `python-ci.yml` |
+| Python CI (lint, format, test) | `python-ci.yml` |
 | Go CI (build, test, vet) | `go-ci.yml` |
 
 You can combine multiple workflows in a single repo (e.g. `rust-ci.yml` + `rust-build-deb.yml`).
