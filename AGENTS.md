@@ -56,6 +56,7 @@
 - Avoid magic constants.
 - Only comment unintuitive or hard to understand code.
 - Always comment data structures.
+- Python: annotate everything; code must pass `mypy --strict`.
 - Don't abbreviate by dropping letters from the middle of a word.
   Truncation (cutting from the end) is OK: `repeater` can shorten
   to `rep` or `repeat` but not to `rpt`.  Domain acronyms / wire-
