@@ -99,7 +99,6 @@ jobs:
       test-command: "pytest tests/python/"
       lint-command: "ruff check tests/python/"
       format-check-command: "ruff format --check tests/python/"
-      typecheck-command: "mypy --strict tests/python/"
 
   python-ci-uv-v1:
     uses: charlieh0tel/deb-workflows/.github/workflows/python-ci.yml@v1

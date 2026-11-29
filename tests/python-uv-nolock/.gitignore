@@ -2,6 +2,5 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-.mypy_cache/
 # Intentionally uncommitted: this fixture covers the no-lockfile path.
 uv.lock
