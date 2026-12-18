@@ -491,7 +491,7 @@ Each entry in the `targets` JSON array must have:
 | Field | Description |
 |-------|-------------|
 | `target` | Rust target triple (e.g. `x86_64-unknown-linux-gnu`) |
-| `os` | GitHub runner (e.g. `ubuntu-latest`, `ubuntu-22.04-arm`, `windows-latest`) |
+| `os` | GitHub runner (e.g. `ubuntu-latest`, `ubuntu-22.04-arm`, `windows-latest`, `macos-latest`) |
 | `arch` | Architecture label for artifact naming (e.g. `amd64`, `arm64`) |
 
 ## Notes
