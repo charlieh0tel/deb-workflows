@@ -13,12 +13,13 @@ jobs:
   rust-build-exes:
     uses: ./.github/workflows/rust-build-exes.yml
     with:
-      # amd64 Linux plus Windows: Windows is where the shell/quoting bug in
-      # b6277f2 lived, so it is worth the runner minutes. arm64 Linux has its
-      # own smaller job below.
+      # amd64 Linux plus Windows and macOS: Windows is where the shell/quoting
+      # bug in b6277f2 lived, and macOS has bash 3.2 and BSD find, so both are
+      # worth the runner minutes. arm64 Linux has its own smaller job below.
       targets: >-
         [{"target":"x86_64-unknown-linux-gnu","os":"ubuntu-latest","arch":"amd64"},
-         {"target":"x86_64-pc-windows-msvc","os":"windows-latest","arch":"amd64"}]
+         {"target":"x86_64-pc-windows-msvc","os":"windows-latest","arch":"amd64"},
+         {"target":"aarch64-apple-darwin","os":"macos-latest","arch":"arm64"}]
 
   # The tests run on arm64, not only on amd64.
   rust-build-exes-arm64-tests:
