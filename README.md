@@ -64,7 +64,7 @@ deliberately and inspect a package built with it.
 
 #### `rust-build-exes.yml`
 
-Builds release binaries for Linux and Windows. Creates a GitHub Release with binary artifacts when a `v*` tag is pushed.
+Builds release binaries for Linux and Windows, and macOS when listed in `targets`. Creates a GitHub Release with binary artifacts when a `v*` tag is pushed.
 
 **Default targets:** amd64 Linux (`ubuntu-22.04`), arm64 Linux
 (`ubuntu-22.04-arm`), x86_64 Windows.
@@ -81,7 +81,7 @@ Each matrix entry's `target` is added with rustup before the build, so a pinned 
 |-------|------|---------|-------------|
 | `build-deps` | string | `""` | Space-separated apt packages to install on Linux |
 | `targets` | string | amd64+arm64+win | JSON array of build targets |
-| `run-tests` | boolean | `true` | Run `cargo test` on each Linux target's runner; a failure blocks the release |
+| `run-tests` | boolean | `true` | Run `cargo test` on each Linux and macOS target's runner; a failure blocks the release |
 | `test-windows` | boolean | `false` | Also run `cargo test` on Windows targets (with `run-tests`) |
 | `package` | string | `""` | Cargo package to build, test and release (`cargo -p`); only its binaries are released. Empty = the whole workspace. |
 | `artifact-suffix` | string | `""` | Suffix added before the target in artifact names (e.g. `cli` → `binaries-cli-x86_64-pc-windows-msvc`). Required when calling this workflow more than once in one repo. |
@@ -279,7 +279,7 @@ This repo's own refs are not SHA-pinned and should not be: `test-released.yml` e
 | Goal | Workflow |
 |------|---------|
 | Rust `.deb` packages (cargo-deb) | `rust-build-deb.yml` |
-| Rust release binaries (Linux + Windows) | `rust-build-exes.yml` |
+| Rust release binaries (Linux + Windows + macOS) | `rust-build-exes.yml` |
 | Rust CI (fmt, clippy, test) | `rust-ci.yml` |
 | Debian `.deb` packages (dpkg) | `dpkg-build-deb.yml` |
 | Python CI (lint, format, test) | `python-ci.yml` |
