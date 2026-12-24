@@ -47,6 +47,7 @@ Each matrix entry's `target` is added with rustup before the build, so a pinned 
 | `audit` | boolean | `true` | Run `cargo audit` before releasing; a finding blocks the release |
 | `audit-args` | string | `""` | Extra args for `cargo audit` (e.g. `--ignore RUSTSEC-2024-0001`) |
 | `cargo-deb-version` | string | `"3.8.0"` | cargo-deb version to build with |
+| `release` | boolean | `true` | Publish the GitHub Release on `v*` tags. `false` builds only; see `release-debs.yml` below |
 | `prebuilt-artifact` | string | `""` | Artifact from an earlier job in the caller's run (which the calling job `needs:`), downloaded before the build: a package asset cargo does not build, such as firmware |
 | `prebuilt-path` | string | `"."` | Directory, relative to the repo root, to download `prebuilt-artifact` into |
 
@@ -61,6 +62,33 @@ just how it is built: 3.8 began applying `usr/lib/sysusers.d` files in
 `postinst`, which broke a package that also applied its own. The cache key
 carries the version, so changing it rebuilds cargo-deb. Bump the default
 deliberately and inspect a package built with it.
+
+#### `release-debs.yml`
+
+The release job of `rust-build-deb.yml` and `dpkg-build-deb.yml` on its own,
+for a caller that must check the built packages before releasing them. Set
+`release: false` on the build, then call this with `needs:` on the build and
+on your check; a failed check publishes no GitHub Release.
+
+| Input | Type | Default | Description |
+|-------|------|---------|-------------|
+| `artifact-pattern` | string | `"debian-package*"` | Glob of this run's artifacts whose `.deb` files to release |
+
+```yaml
+jobs:
+  build-deb:
+    uses: charlieh0tel/deb-workflows/.github/workflows/rust-build-deb.yml@v1
+    with:
+      release: false
+    secrets: inherit
+  smoke-test:
+    needs: build-deb
+    # ... download debian-package-* and test them ...
+  release:
+    needs: [build-deb, smoke-test]
+    uses: charlieh0tel/deb-workflows/.github/workflows/release-debs.yml@v1
+    secrets: inherit
+```
 
 #### `rust-build-exes.yml`
 
@@ -192,6 +220,7 @@ Builds `.deb` packages from projects with a `debian/` directory using `jtdor/bui
 | `before-build-hook` | string | `""` | Command to run before building |
 | `os` | string | `"ubuntu-latest"` | Runner OS |
 | `artifact-name` | string | `"debian-package"` | Name for the uploaded artifact |
+| `release` | boolean | `true` | Publish the GitHub Release on `v*` tags. `false` builds only; see `release-debs.yml` below |
 
 ### Go
 
