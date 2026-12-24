@@ -19,3 +19,11 @@ jobs:
       # also what exercises the source-dir input.
       source-dir: tests/debian-pkg
       artifact-name: debian-package-fixture
+      release: false
+
+  # Skipped here, since this repo pushes no v* tags; it checks the wiring.
+  release:
+    needs: dpkg-build-deb
+    uses: ./.github/workflows/release-debs.yml
+    with:
+      artifact-pattern: debian-package-fixture

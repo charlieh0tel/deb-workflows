@@ -1,0 +1,59 @@
+name: Release Debian packages
+
+# The release job of rust-build-deb.yml and dpkg-build-deb.yml, on its own.
+# A caller sets `release: false` there and runs this after its own checks of
+# the built packages, so a failing check publishes no GitHub Release.
+# Those workflows keep their own copy of this job; keep the copies in step.
+
+on:
+  workflow_call:
+    inputs:
+      artifact-pattern:
+        description: "Glob of this run's artifacts whose .deb files to release"
+        required: false
+        type: string
+        default: "debian-package*"
+
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        path: artifacts
+        pattern: ${{ inputs.artifact-pattern }}
+
+    # Hyphenated tag -> pre-release. Suffix needs a digit and a non-digit, or
+    # cargo-deb won't sort it before the release. Inlined: see inline-steps.
+    - name: Check pre-release tag
+      id: prerelease-tag
+      env:
+        TAG: ${{ github.ref_name }}
+      run: |
+        prerelease=false
+        if [[ "${TAG}" == *-* ]]; then
+          suffix="${TAG#*-}"
+          if [[ ! "${suffix}" =~ [0-9] || ! "${suffix}" =~ [^0-9] ]]; then
+            echo "::error::Pre-release tag ${TAG} needs a numbered suffix such as -beta.1 or -rc1, not -${suffix}."
+            exit 1
+          fi
+          prerelease=true
+        fi
+        echo "prerelease=${prerelease}" >> "${GITHUB_OUTPUT}"
+
+    - name: Create Release
+      uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5  # v3.0.6
+      with:
+        files: artifacts/**/*.deb
+        draft: false
+        prerelease: ${{ steps.prerelease-tag.outputs.prerelease }}
+        generate_release_notes: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

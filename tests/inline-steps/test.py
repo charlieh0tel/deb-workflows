@@ -25,10 +25,11 @@ WORKFLOWS = [
     "rust-build-deb.yml",
     "rust-build-exes.yml",
     "dpkg-build-deb.yml",
+    "release-debs.yml",
 ]
 
 # step id -> how many jobs are expected to carry a copy of it
-INLINED = {"rust-toolchain": 5, "cargo-audit": 3, "prerelease-tag": 3}
+INLINED = {"rust-toolchain": 5, "cargo-audit": 3, "prerelease-tag": 4}
 
 # (name, rust-toolchain.toml contents or None, toolchain input, expected)
 RESOLVE_CASES = [
