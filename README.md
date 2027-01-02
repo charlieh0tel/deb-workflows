@@ -206,6 +206,19 @@ interpreter came with, so a project there may want
 or `audit-command: ""` to skip the job. Like the other commands it is just a
 command.
 
+#### `python-build-dist.yml`
+
+Builds an sdist and wheel with `uv build` (any build backend), checks their metadata, installs the wheel in a clean environment, and uploads both as an artifact. On a `v*` tag it fails unless the tag matches the built version, compared as PEP 440 versions (`v1.2.0-beta.1` is `1.2.0b1`). Pure-Python packages only: it does not build `manylinux` wheels.
+
+It does not publish: PyPI does not accept a reusable workflow as a trusted publisher, so the publish job goes in your own workflow. See [Trusted publishing](docs/best-practices.md#7-trusted-publishing).
+
+| Input | Type | Default | Description |
+|-------|------|---------|-------------|
+| `python-version` | string | `"3.12"` | Python version to build and smoke-test with |
+| `working-directory` | string | `"."` | Directory containing `pyproject.toml` |
+| `smoke-command` | string | `""` | Shell command to run with the wheel installed, outside the checkout (e.g. `mytool --help`). Empty = only install it. |
+| `artifact-name` | string | `"python-dist"` | Name for the uploaded artifact |
+
 ### Debian (dpkg)
 
 #### `dpkg-build-deb.yml`
@@ -312,6 +325,7 @@ This repo's own refs are not SHA-pinned and should not be: `test-released.yml` e
 | Rust CI (fmt, clippy, test) | `rust-ci.yml` |
 | Debian `.deb` packages (dpkg) | `dpkg-build-deb.yml` |
 | Python CI (lint, format, test) | `python-ci.yml` |
+| Python sdist and wheel, for PyPI | `python-build-dist.yml` |
 | Go CI (build, test, vet) | `go-ci.yml` |
 
 You can combine multiple workflows in a single repo (e.g. `rust-ci.yml` + `rust-build-deb.yml`).

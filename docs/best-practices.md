@@ -222,6 +222,32 @@ crates.io, in the publishing job:
 npm: remove `NODE_AUTH_TOKEN`, keep `--provenance`, and ensure npm is 11.5.1
 or newer.
 
+PyPI, in a workflow of your own: PyPI does not accept a reusable workflow as
+the trusted publisher. Build with `python-build-dist.yml`, then publish what it
+uploaded:
+
+    jobs:
+      dist:
+        uses: charlieh0tel/deb-workflows/.github/workflows/python-build-dist.yml@v1
+        with:
+          smoke-command: mytool --help
+      pypi:
+        if: startsWith(github.ref, 'refs/tags/v')
+        needs: dist
+        runs-on: ubuntu-latest
+        environment: pypi
+        permissions:
+          id-token: write
+        steps:
+        - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+          with:
+            name: python-dist
+            path: dist
+        - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+An uploaded version can never be replaced, on PyPI or crates.io. Put every
+check before the upload, and the GitHub Release after it.
+
 Configure the registry side before the next tag. The workflow cannot do it:
 
 - crates.io: crate settings, Trusted Publishing, owner, repository, workflow
@@ -229,6 +255,9 @@ Configure the registry side before the next tag. The workflow cannot do it:
 - npm: package settings, Trusted publisher, owner, repository, workflow
   filename. Tick "allow npm publish" unless you want staged releases that a
   maintainer promotes by hand.
+- PyPI: project settings, Publishing, owner, repository, workflow filename,
+  environment `pypi`. For a project not on PyPI yet, add a pending publisher
+  from your account's Publishing page.
 
 Check the workflow filename. A single wrong letter (`build-dep.yml` for
 `build-deb.yml`) fails the run, loudly and harmlessly.
@@ -337,7 +366,8 @@ so CI is the real check" is useful. Silence is not.
 
 1. Add the publish job, gated on the build job and on the tag ref.
 2. Request `id-token: write` on that job only.
-3. Configure the registry: owner, repository, workflow filename.
+3. Configure the registry: owner, repository, workflow filename, and the
+   environment if the job names one.
 4. Re-read the workflow filename.
 5. Tag one package and watch it publish.
 6. Delete the old registry token.

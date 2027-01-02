@@ -9,10 +9,11 @@ that every copy is identical.
 
 It also runs the toolchain resolver against fixture rust-toolchain.toml files,
 which the reusable-workflow self-tests cannot do: they run against this repo's
-own tree, which has no such file. Likewise the pre-release tag check, which the
-self-tests never reach because they do not push tags.
+own tree, which has no such file. Likewise the two tag checks, pre-release and
+Python version, which the self-tests never reach because they do not push tags.
 """
 
+import os
 import pathlib
 import subprocess
 import sys
@@ -26,10 +27,16 @@ WORKFLOWS = [
     "rust-build-exes.yml",
     "dpkg-build-deb.yml",
     "release-debs.yml",
+    "python-build-dist.yml",
 ]
 
 # step id -> how many jobs are expected to carry a copy of it
-INLINED = {"rust-toolchain": 5, "cargo-audit": 3, "prerelease-tag": 4}
+INLINED = {
+    "rust-toolchain": 5,
+    "cargo-audit": 3,
+    "prerelease-tag": 4,
+    "dist-version": 1,
+}
 
 # (name, rust-toolchain.toml contents or None, toolchain input, expected)
 RESOLVE_CASES = [
@@ -75,6 +82,18 @@ PRERELEASE_CASES = [
     ("v1.2.0-beta", None),
     ("v1.2.0-1", None),
     ("v1.2.0-", None),
+]
+
+# (tag, version in the wheel's filename, whether the check must pass)
+DIST_VERSION_CASES = [
+    ("v1.2.0", "1.2.0", True),
+    ("v1.2", "1.2.0", True),
+    ("v1.2.0-beta.1", "1.2.0b1", True),
+    ("v1.2.0-rc1", "1.2.0rc1", True),
+    ("v1.2.1", "1.2.0", False),
+    ("v1.2.0", "1.2.0b1", False),
+    ("v1.2.0", "1.2.0+local", False),
+    ("vnext", "1.2.0", False),
 ]
 
 
@@ -140,6 +159,13 @@ def check_prerelease(script: str, tag: str) -> str | None:
     return None if values is None else values["prerelease"]
 
 
+def check_dist_version(script: str, tag: str, version: str) -> bool:
+    # Unlike the other steps this one needs uv, and uv needs a cache directory.
+    env = {name: os.environ[name] for name in ("PATH", "HOME")}
+    wheel = f"fixture-{version}-py3-none-any.whl"
+    return run_step(script, {**env, "TAG": tag, "DIST": "."}, {wheel: ""}) is not None
+
+
 def main() -> None:
     root = pathlib.Path(__file__).resolve().parents[2]
     scripts = {step: check_identical(root, step, n) for step, n in INLINED.items()}
@@ -159,11 +185,17 @@ def main() -> None:
             print(f"FAIL {tag}: prerelease -> {outcome!r}, want {expected!r}")
         else:
             print(f"ok   {tag}: {'refused' if outcome is None else outcome}")
+    for tag, version, accepted in DIST_VERSION_CASES:
+        if check_dist_version(scripts["dist-version"], tag, version) != accepted:
+            failures += 1
+            print(f"FAIL {tag} with version {version}: want accepted={accepted}")
+        else:
+            print(f"ok   {tag} with version {version}: accepted={accepted}")
     if failures:
         sys.exit(f"{failures} case(s) failed")
     print(
-        f"\n{len(RESOLVE_CASES)} resolver and "
-        f"{len(PRERELEASE_CASES)} pre-release cases passed"
+        f"\n{len(RESOLVE_CASES)} resolver, {len(PRERELEASE_CASES)} pre-release "
+        f"and {len(DIST_VERSION_CASES)} dist-version cases passed"
     )
 
 
