@@ -1,0 +1,112 @@
+name: Python Build Distribution
+
+# Builds and checks an sdist and a pure-Python wheel, and uploads them as an
+# artifact. It does not publish: PyPI does not accept a reusable workflow as a
+# trusted publisher, so the caller's own workflow has the publish job.
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: "Python version to build and smoke-test with"
+        required: false
+        type: string
+        default: "3.12"
+      working-directory:
+        description: "Directory containing pyproject.toml"
+        required: false
+        type: string
+        default: "."
+      smoke-command:
+        description: "Shell command to run with the wheel installed in a clean environment, outside the checkout (e.g. 'mytool --help'). Empty = only install it."
+        required: false
+        type: string
+        default: ""
+      artifact-name:
+        description: "Name for the uploaded artifact"
+        required: false
+        type: string
+        default: "python-dist"
+
+permissions:
+  contents: read
+
+jobs:
+  build-dist:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+
+    # No cache: what is built here gets published.
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      with:
+        python-version: ${{ inputs.python-version }}
+        enable-cache: false
+
+    # Builds the wheel from the sdist, so an sdist missing files fails here.
+    - name: Build sdist and wheel
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        DIST: ${{ runner.temp }}/dist
+      run: uv build --out-dir "${DIST}"
+
+    - name: Check metadata
+      env:
+        DIST: ${{ runner.temp }}/dist
+      run: uvx --from 'twine==7.*' twine check --strict "${DIST}"/*.whl "${DIST}"/*.tar.gz
+
+    # Compared as PEP 440 versions: tag v1.2.0-beta.1 is version 1.2.0b1.
+    # Tested by inline-steps, since the self-tests never run on a tag.
+    - name: Check the tag matches the version
+      id: dist-version
+      if: startsWith(github.ref, 'refs/tags/v')
+      env:
+        DIST: ${{ runner.temp }}/dist
+        TAG: ${{ github.ref_name }}
+      run: |
+        uv run --no-project --with 'packaging==26.*' python - <<'PYTHON'
+        import os
+        import pathlib
+        import sys
+
+        from packaging.utils import parse_wheel_filename
+        from packaging.version import InvalidVersion, Version
+
+        tag = os.environ["TAG"]
+        (wheel,) = pathlib.Path(os.environ["DIST"]).glob("*.whl")
+        built = parse_wheel_filename(wheel.name)[1]
+        try:
+            tagged = Version(tag.removeprefix("v"))
+        except InvalidVersion:
+            print(f"::error::tag {tag} is not a PEP 440 version")
+            sys.exit(1)
+        if tagged != built:
+            print(f"::error::tag {tag} does not match the built version {built}")
+            sys.exit(1)
+        print(f"tag {tag} matches version {built}")
+        PYTHON
+
+    # Outside the checkout, so an import cannot find the source tree instead.
+    - name: Install the wheel and smoke-test it
+      working-directory: ${{ runner.temp }}
+      env:
+        DIST: ${{ runner.temp }}/dist
+        SMOKE_COMMAND: ${{ inputs.smoke-command }}
+      run: |
+        uv venv --no-project smoke
+        uv pip install --python smoke "${DIST}"/*.whl
+        if [[ -n "${SMOKE_COMMAND}" ]]; then
+          PATH="${PWD}/smoke/bin:${PATH}" bash -eo pipefail -c "${SMOKE_COMMAND}"
+        fi
+
+    - name: Upload distributions
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ runner.temp }}/dist/*.whl
+          ${{ runner.temp }}/dist/*.tar.gz
+        if-no-files-found: error
+        retention-days: 30

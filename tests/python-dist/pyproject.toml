@@ -1,0 +1,14 @@
+[project]
+name = "dist-fixture"
+version = "1.2.0b1"
+description = "Fixture: an installable CLI for python-build-dist.yml"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+dist-fixture = "dist_fixture:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

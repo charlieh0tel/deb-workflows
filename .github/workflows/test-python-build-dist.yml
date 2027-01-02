@@ -1,0 +1,32 @@
+name: Test python-build-dist
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  python-build-dist:
+    uses: ./.github/workflows/python-build-dist.yml
+    with:
+      working-directory: tests/python-dist
+      smoke-command: test "$(dist-fixture)" = "dist-fixture ok"
+
+  check-dist-artifact:
+    needs: python-build-dist
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: python-dist
+        path: dist
+    - name: Exactly one sdist and one wheel
+      run: |
+        ls -l dist
+        test "$(find dist -type f | sort | xargs)" = \
+          "dist/dist_fixture-1.2.0b1-py3-none-any.whl dist/dist_fixture-1.2.0b1.tar.gz"
